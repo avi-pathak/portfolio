@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+*.log
+.env
+server/node_modules
+
+# build info
+tsconfig.tsbuildinfo

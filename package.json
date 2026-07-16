@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@avi-pathak/apgrid": "^0.1.3",
+    "@avi-pathak/apgrid": "^0.1.5",
     "framer-motion": "^12.42.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

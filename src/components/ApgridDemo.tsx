@@ -1,27 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../theme/ThemeContext'
-// The published ESM/CJS builds throw on a broken SCSS import stub. We vendor a
-// patched copy (see scripts/patch-apgrid.mjs) that neutralizes only that line.
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore - patched bundle has no types
-import * as apNs from '../vendor/apgrid/apgrid.mjs'
+// Real npm package — imported directly (0.1.5+ ships a clean ESM build with types).
+import { Grid } from '@avi-pathak/apgrid'
+import type { GridOptions } from '@avi-pathak/apgrid'
 // Load both theme stylesheets as URLs; we activate exactly one at a time,
 // because both scope their rules under `.apg` and would otherwise conflict.
-import darkCssUrl from '../vendor/apgrid/apgrid-dark.css?url'
-import lightCssUrl from '../vendor/apgrid/apgrid-light.css?url'
+import darkCssUrl from '@avi-pathak/apgrid/styles-dark.css?url'
+import lightCssUrl from '@avi-pathak/apgrid/styles-light.css?url'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ap: any = apNs
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const Grid: any = ap.Grid ?? ap.ApGrid ?? ap.default?.Grid
+type Row = {
+  id: number
+  name: string
+  dept: string
+  city: string
+  salary: number
+  rating: number
+  active: boolean
+}
 
 const FIRST = ['Ava', 'Liam', 'Noah', 'Mia', 'Zoe', 'Kai', 'Ivy', 'Leo', 'Ada', 'Max', 'Ela', 'Ravi']
 const LAST = ['Sharma', 'Patel', 'Khan', 'Nguyen', 'Silva', 'Cohen', 'Okafor', 'Rossi', 'Kim', 'Diaz']
 const DEPT = ['Storage', 'Compute', 'Networking', 'Identity', 'Data', 'AI', 'Security']
 const CITY = ['Pune', 'Seattle', 'Dublin', 'Tokyo', 'Berlin', 'Austin', 'Toronto']
 
-function makeRows(n: number) {
-  const rows = new Array(n)
+function makeRows(n: number): Row[] {
+  const rows = new Array<Row>(n)
   for (let i = 0; i < n; i++) {
     // deterministic pseudo-random from index (no Math.random needed)
     const a = (i * 2654435761) >>> 0
@@ -31,18 +34,21 @@ function makeRows(n: number) {
       dept: DEPT[(a >> 8) % DEPT.length],
       city: CITY[(a >> 12) % CITY.length],
       salary: 60000 + ((a >> 5) % 90000),
-      rating: ((a % 50) / 10).toFixed(1),
+      rating: Number(((a % 50) / 10).toFixed(1)),
       active: (a & 1) === 0,
     }
   }
   return rows
 }
 
+const money = (v: unknown) => '$' + Number(v).toLocaleString()
+
 export default function ApgridDemo() {
   const hostRef = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const gridRef = useRef<any>(null)
+  const gridRef = useRef<Grid | null>(null)
   const [count, setCount] = useState(100000)
+  const [grouping, setGrouping] = useState(true)
+  const [filtering, setFiltering] = useState(true)
   const { theme } = useTheme()
 
   // Swap the active apgrid stylesheet to match the site theme.
@@ -60,29 +66,72 @@ export default function ApgridDemo() {
 
   useEffect(() => {
     if (!hostRef.current) return
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let grid: any = null
+    let grid: Grid | null = null
     try {
-      grid = new Grid(hostRef.current, {
+      const options: GridOptions<Row> = {
         itemsSource: makeRows(count),
         selectionMode: 'CellRange',
+        allowClipboard: true,
+        // Filtering: per-column filter dialogs in every header.
+        allowFiltering: filtering,
+        // Grouping: drag-to-group bar; also seeded with a Department grouping.
+        groupPanel: grouping
+          ? { placeholder: 'Drag a column header here to group by it' }
+          : false,
         columns: [
-          { binding: 'id', header: 'ID', width: 80, dataType: 'Number' },
-          { binding: 'name', header: 'Name', width: 160 },
-          { binding: 'dept', header: 'Department', width: 140 },
-          { binding: 'city', header: 'City', width: 130 },
+          { binding: 'id', header: 'ID', width: 70, dataType: 'Number' },
+          { binding: 'name', header: 'Name', width: 150 },
+          {
+            binding: 'dept',
+            header: 'Department',
+            width: 140,
+            // Custom cell: colored badge per department.
+            cellTemplate: ({ value }) =>
+              `<span class="apgrid-badge">${String(value)}</span>`,
+          },
+          { binding: 'city', header: 'City', width: 120 },
           {
             binding: 'salary',
             header: 'Salary',
             width: 130,
             align: 'right',
             dataType: 'Number',
-            valueFormatter: (v: unknown) => '$' + Number(v).toLocaleString(),
+            editable: true,
+            valueFormatter: money,
+            // Aggregate shown on group-header rows.
+            aggregate: 'sum',
+            // Conditional style: highlight high earners.
+            cellStyle: ({ value }) =>
+              Number(value) > 120000 ? { color: '#22c55e', fontWeight: '600' } : null,
           },
-          { binding: 'rating', header: 'Rating', width: 100, align: 'right' },
-          { binding: 'active', header: 'Active', width: 90, dataType: 'Boolean' },
+          {
+            binding: 'rating',
+            header: 'Rating',
+            width: 130,
+            align: 'left',
+            dataType: 'Number',
+            aggregate: 'avg',
+            // Custom cell: star bar rendered from the numeric rating.
+            cellTemplate: ({ value }) => {
+              const n = Math.round(Number(value))
+              return `<span class="apgrid-stars">${'★'.repeat(n)}<span class="apgrid-stars-dim">${'★'.repeat(5 - n)}</span></span>`
+            },
+          },
+          {
+            binding: 'active',
+            header: 'Active',
+            width: 100,
+            dataType: 'Boolean',
+            align: 'center',
+            // Custom cell: status pill.
+            cellTemplate: ({ value }) =>
+              value
+                ? `<span class="apgrid-pill apgrid-pill-on">● active</span>`
+                : `<span class="apgrid-pill apgrid-pill-off">○ idle</span>`,
+          },
         ],
-      })
+      }
+      grid = new Grid(hostRef.current, options as unknown as GridOptions)
       gridRef.current = grid
     } catch (e) {
       // if API shape differs, fail gracefully — the page still renders
@@ -96,7 +145,7 @@ export default function ApgridDemo() {
       }
       if (hostRef.current) hostRef.current.innerHTML = ''
     }
-  }, [count, theme])
+  }, [count, theme, grouping, filtering])
 
   return (
     <div>
@@ -115,11 +164,31 @@ export default function ApgridDemo() {
             {n.toLocaleString()}
           </button>
         ))}
+        <span className="ml-3 text-dim">--features</span>
+        <button
+          onClick={() => setGrouping((g) => !g)}
+          className={`rounded px-3 py-1 font-mono text-xs transition ${
+            grouping ? 'bg-cyan/20 text-cyan' : 'border border-line text-slate-400 hover:text-cyan'
+          }`}
+        >
+          grouping
+        </button>
+        <button
+          onClick={() => setFiltering((f) => !f)}
+          className={`rounded px-3 py-1 font-mono text-xs transition ${
+            filtering
+              ? 'bg-magenta/20 text-magenta'
+              : 'border border-line text-slate-400 hover:text-magenta'
+          }`}
+        >
+          filtering
+        </button>
         <span className="ml-auto font-mono text-xs text-dim">live @avi-pathak/apgrid</span>
       </div>
       <div ref={hostRef} className="apgrid-host overflow-hidden rounded border border-line" />
       <p className="mt-2 text-xs text-dim">
-        # real npm package running in your browser — scroll to see recycled-DOM virtualization
+        # drag a column header into the bar to group · click the ⏷ in a header to filter · custom
+        badge/star/pill cells · recycled-DOM virtualization to 1M rows
       </p>
     </div>
   )

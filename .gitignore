@@ -9,3 +9,5 @@ server/node_modules
 
 # build info
 tsconfig.tsbuildinfo
+package-lock.json
+package-lock.json

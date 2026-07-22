@@ -3,7 +3,7 @@ import { useTheme } from '../theme/ThemeContext'
 // Real npm package — imported directly (0.1.5+ ships a clean ESM build with types).
 import { Grid } from '@avi-pathak/apgrid'
 import type { GridOptions } from '@avi-pathak/apgrid'
-// Load both theme stylesheets as URLs; we activate exactly one at a time,
+// Both theme stylesheets, loaded as URLs; we activate exactly one at a time,
 // because both scope their rules under `.apg` and would otherwise conflict.
 import darkCssUrl from '@avi-pathak/apgrid/styles-dark.css?url'
 import lightCssUrl from '@avi-pathak/apgrid/styles-light.css?url'
@@ -85,9 +85,10 @@ export default function ApgridDemo() {
             binding: 'dept',
             header: 'Department',
             width: 140,
-            // Custom cell: colored badge per department.
+            // Custom cell: colored badge per department. Group-header/aggregate
+            // rows pass no value — render nothing there instead of "undefined".
             cellTemplate: ({ value }) =>
-              `<span class="apgrid-badge">${String(value)}</span>`,
+              value == null ? '' : `<span class="apgrid-badge">${String(value)}</span>`,
           },
           { binding: 'city', header: 'City', width: 120 },
           {
@@ -113,7 +114,8 @@ export default function ApgridDemo() {
             aggregate: 'avg',
             // Custom cell: star bar rendered from the numeric rating.
             cellTemplate: ({ value }) => {
-              const n = Math.round(Number(value))
+              if (value == null) return ''
+              const n = Math.max(0, Math.min(5, Math.round(Number(value))))
               return `<span class="apgrid-stars">${'★'.repeat(n)}<span class="apgrid-stars-dim">${'★'.repeat(5 - n)}</span></span>`
             },
           },
@@ -145,7 +147,7 @@ export default function ApgridDemo() {
       }
       if (hostRef.current) hostRef.current.innerHTML = ''
     }
-  }, [count, theme, grouping, filtering])
+  }, [count, grouping, filtering])
 
   return (
     <div>

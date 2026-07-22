@@ -8,6 +8,35 @@ import NotFound from './NotFound'
 
 const ApgridDemo = lazy(() => import('../components/ApgridDemo'))
 
+function LiveDemo({
+  url,
+  accent,
+  title,
+  poster,
+}: {
+  url: string
+  accent: string
+  title: string
+  poster: string
+}) {
+  return (
+    <div>
+      <div className="overflow-hidden rounded-lg border border-line bg-surface/70">
+        <img src={poster} alt={title} className="h-[560px] w-full object-contain bg-black" />
+      </div>
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 inline-flex items-center gap-2 text-sm font-semibold"
+        style={{ color: accent }}
+      >
+        open live site ↗ <span className="text-dim">{url.replace('https://', '')}</span>
+      </a>
+    </div>
+  )
+}
+
 function RepoDemo({ url, accent }: { url: string; accent: string }) {
   return (
     <div className="grid place-items-center rounded-lg border border-line bg-surface/70 px-6 py-12 text-center">
@@ -93,6 +122,15 @@ export default function ProjectDetail() {
             <Suspense fallback={<div className="grid h-[460px] place-items-center text-dim">booting grid…</div>}>
               <ApgridDemo />
             </Suspense>
+          </Window>
+        ) : project.demoKind === 'external' && project.liveUrl ? (
+          <Window title={`${project.name} — live`} accent={project.accent}>
+            <LiveDemo
+              url={project.liveUrl}
+              accent={project.accent}
+              title={`${project.name} live demo`}
+              poster={project.poster ?? '/demo.gif'}
+            />
           </Window>
         ) : (
           <RepoDemo url={project.demoUrl ?? project.href} accent={project.accent} />

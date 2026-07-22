@@ -13,7 +13,7 @@ export const PROFILE = {
     'I build systems that stay correct and fast under real load — from petabyte-scale storage replication at Azure to a data grid that renders a million rows in the browser.',
   bio: [
     'I engineer software where performance and correctness are non-negotiable. On the Azure Storage team at Microsoft I design and operate cloud-scale features that move and protect customer data across regions.',
-    'Earlier, at GrapeCity, I worked on some of the fastest spreadsheet and grid engines in the industry. On the side I ship open-source infrastructure — an in-memory Redis-compatible datastore, a virtualized data grid published on npm, an SSO framework, and a JavaScript event-loop visualizer.',
+    'Earlier, at GrapeCity, I worked on some of the fastest spreadsheet and grid engines in the industry. On the side I ship open-source infrastructure — a self-hosted control plane for AI coding agents, an in-memory Redis-compatible datastore, a virtualized data grid published on npm, an SSO framework, and a JavaScript event-loop visualizer.',
   ],
   email: 'pathakavinash58@gmail.com',
   linkedin: 'https://www.linkedin.com/in/avinash-pathak-720854167/',
@@ -166,12 +166,44 @@ export type Project = {
   npm?: string
   demoKind: 'apgrid' | 'external' | 'repo'
   demoUrl?: string
+  liveUrl?: string
+  poster?: string // screenshot/gif shown for external live demos
   accent: string
   year: string
   status?: string
 }
 
 export const PROJECTS: Project[] = [
+  {
+    slug: 'mission-control',
+    name: 'Mission Control',
+    tagline: 'A self-hosted control plane for AI coding agents across your fleet',
+    blurb:
+      'Real-time dashboard that monitors every Claude Code / Codex / Gemini session across machines — with push notifications when one is blocked, even when the tab is closed.',
+    description: [
+      'Mission Control gives you a single live view of every AI coding agent running across your machines and terminals: what it is working on, its git state, resource usage, streaming logs, and token spend — with the ability to stop, restart, or open a read-only terminal into any session from anywhere.',
+      'A lightweight Go agent on each host discovers Claude Code, Codex CLI, and Gemini CLI sessions by scanning processes and reading their transcripts, then streams everything to a Go control plane over an outbound WebSocket (no inbound ports on monitored machines). One binary serves the REST API, the WebSocket hub, the cross-compiled agent downloads, and the React dashboard on a single port.',
+      'It is fully multi-tenant — workspaces with admin-approved signups, per-workspace machine isolation, and role-based access — and it is packaged as an installable PWA that delivers Web Push notifications the moment a session has been blocked (waiting for approval) past a configurable threshold, so you never leave an agent stuck.',
+    ],
+    highlights: [
+      'Live fleet view over WebSocket — every AI coding session, updating instantly',
+      'PWA + Web Push (VAPID): notifies when a session is blocked, even tab-closed',
+      'Provider system: Claude Code, Codex CLI, and Gemini CLI — extensible interface',
+      'Remote control: stop / restart sessions and read-only terminal streaming',
+      'Multi-tenant: workspaces, admin approval, one-machine-one-workspace isolation',
+      'Single self-hosted Go binary — SQLite or Postgres, agents connect outbound only',
+      'Published multi-arch Docker images; one machine can join multiple servers',
+    ],
+    tech: ['Go', 'React', 'TypeScript', 'WebSocket', 'Web Push / PWA', 'SQLite / Postgres', 'Docker'],
+    href: 'https://github.com/avi-pathak/mission-control.ai',
+    demoKind: 'external',
+    demoUrl: 'https://github.com/avi-pathak/mission-control.ai',
+    liveUrl: 'https://missioncontrol.avinashpathak.dev/',
+    poster: '/mission-control.png',
+    accent: '#f59e0b',
+    year: '2026',
+    status: 'Open source · self-hosted',
+  },
   {
     slug: 'apgrid',
     name: 'apgrid',
@@ -270,8 +302,10 @@ export const PROJECTS: Project[] = [
     ],
     tech: ['React', 'TypeScript', 'acorn', 'Monaco', 'Framer Motion', 'Tailwind'],
     href: 'https://github.com/avi-pathak/loop-scope',
-    demoKind: 'repo',
+    demoKind: 'external',
     demoUrl: 'https://github.com/avi-pathak/loop-scope',
+    liveUrl: 'https://loopscope.avinashpathak.dev/',
+    poster: '/demo.gif',
     accent: '#34d399',
     year: '2025',
     status: 'Open source',
